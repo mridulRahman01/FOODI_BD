@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Foodi Clone 🍔
 
-## Getting Started
+A food-delivery web app inspired by [foodibd.com](https://foodibd.com/), built with **Next.js (App Router) + Tailwind CSS + Supabase**.
 
-First, run the development server:
+> Built for learning purposes. Layout and copy structure follow the original site; images are free Unsplash stock photos and the logo/branding is recreated, not copied.
+
+## Features
+
+- 🏠 **Homepage** — hero with location search, feature strip (Super fast Delivery, Live Order Tracking, Your Favorite Restaurants), popular restaurants, favourite cuisines, "We deliver to" city cards, partner/rider CTAs, and an app-download section
+- 🍽️ **Restaurant listing** (`/restaurants`) — Food Delivery / Pick-up / Dine-in tabs, cuisine chips, city filter, and full-text search
+- 📋 **Restaurant detail** (`/restaurant/[slug]`) — cover, rating/delivery info, category nav, in-menu search, add to cart
+- 🛒 **Cart drawer** — quantity controls, one-restaurant-per-order rule, persisted in `localStorage`
+- 💳 **Checkout** — delivery details, payment method selection (COD / bKash / Card), order confirmation
+- 📦 **Orders** (`/orders`) — order history with statuses
+- 🔐 **Auth** — Supabase email/password login & signup (with profile auto-creation)
+
+## Getting started
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. **The app works out of the box with bundled demo data** — no Supabase account needed to browse, use the cart, and place demo orders.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Enabling Supabase (auth + persisted orders)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Create a free project at [supabase.com](https://supabase.com).
+2. Copy `.env.local.example` to `.env.local` and fill in your project URL and anon key (Dashboard → Project Settings → API).
+3. Run [`supabase/schema.sql`](supabase/schema.sql) in the Supabase SQL Editor. This creates `profiles`, `orders`, and `order_items` tables with row-level security.
+4. Restart the dev server. Signup/login now work, and checkout persists orders to Supabase for logged-in users.
 
-## Learn More
+## Tech stack
 
-To learn more about Next.js, take a look at the following resources:
+| Layer     | Tech                                   |
+| --------- | -------------------------------------- |
+| Framework | Next.js 16 (App Router, TypeScript)    |
+| Styling   | Tailwind CSS v4                        |
+| Backend   | Supabase (Auth + Postgres + RLS)       |
+| Icons     | lucide-react                           |
+| Fonts     | Poppins via `next/font`                |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Project structure
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+src/
+  app/               # routes: /, /restaurants, /restaurant/[slug],
+                     # /checkout, /orders, /login, /signup
+  components/        # Header, Hero, Features, Cities, Cuisines,
+                     # PartnerCTA, AppDownload, RestaurantCard,
+                     # CartDrawer, Footer, Logo
+  context/           # CartContext, AuthContext
+  lib/               # types, seed data, Supabase clients
+supabase/
+  schema.sql         # database schema + RLS policies
+```
