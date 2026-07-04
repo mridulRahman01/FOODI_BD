@@ -14,7 +14,7 @@ export default function AppDownload() {
             <div className="mt-6 flex flex-wrap gap-3">
               <a
                 href="#"
-                className="flex items-center gap-3 rounded-xl bg-black px-5 py-3 transition hover:bg-neutral-800"
+                className="flex items-center gap-3 rounded-xl bg-black px-5 py-3 transition duration-300 hover:-translate-y-1 hover:bg-neutral-800 hover:shadow-xl hover:shadow-black/30 active:scale-95"
               >
                 <Play size={24} fill="currentColor" />
                 <span className="text-left leading-tight">
@@ -26,7 +26,7 @@ export default function AppDownload() {
               </a>
               <a
                 href="#"
-                className="flex items-center gap-3 rounded-xl bg-black px-5 py-3 transition hover:bg-neutral-800"
+                className="flex items-center gap-3 rounded-xl bg-black px-5 py-3 transition duration-300 hover:-translate-y-1 hover:bg-neutral-800 hover:shadow-xl hover:shadow-black/30 active:scale-95"
               >
                 <Apple size={26} fill="currentColor" />
                 <span className="text-left leading-tight">
@@ -40,7 +40,7 @@ export default function AppDownload() {
           </div>
 
           <div className="flex justify-center md:justify-end">
-            <div className="flex flex-col items-center gap-3 rounded-3xl bg-white p-6 shadow-xl">
+            <div className="flex flex-col items-center gap-3 rounded-3xl bg-white p-6 shadow-xl transition duration-300 hover:rotate-2 hover:scale-105">
               <QrCode size={140} className="text-neutral-900" strokeWidth={1} />
               <p className="text-sm font-bold text-neutral-900">
                 Scan to Download

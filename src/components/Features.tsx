@@ -28,9 +28,9 @@ export default function Features() {
         {features.map((f) => (
           <div
             key={f.title}
-            className="flex flex-col items-center rounded-3xl bg-white p-8 text-center shadow-sm ring-1 ring-neutral-100 transition hover:shadow-lg"
+            className="group flex flex-col items-center rounded-3xl bg-white p-8 text-center shadow-sm ring-1 ring-neutral-100 transition duration-300 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-neutral-200 hover:ring-primary-100"
           >
-            <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary-50 text-primary-600">
+            <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary-50 text-primary-600 transition duration-300 group-hover:scale-110 group-hover:bg-primary-600 group-hover:text-white group-hover:shadow-lg group-hover:shadow-primary-600/30">
               <f.icon size={32} strokeWidth={1.8} />
             </div>
             <h3 className="text-lg font-bold text-neutral-900">{f.title}</h3>

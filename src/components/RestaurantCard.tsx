@@ -13,7 +13,7 @@ export default function RestaurantCard({ restaurant }: { restaurant: Restaurant 
   return (
     <Link
       href={`/restaurant/${restaurant.slug}`}
-      className="group overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-neutral-100 transition hover:shadow-xl"
+      className="group block overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-neutral-100 transition duration-300 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-neutral-200 hover:ring-primary-100"
     >
       <div className="relative h-44 w-full overflow-hidden">
         <Image
@@ -21,13 +21,17 @@ export default function RestaurantCard({ restaurant }: { restaurant: Restaurant 
           alt={restaurant.name}
           fill
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-          className="object-cover transition duration-300 group-hover:scale-105"
+          className="object-cover transition duration-500 group-hover:scale-110"
         />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/25 to-transparent opacity-0 transition duration-300 group-hover:opacity-100" />
         {restaurant.promo && (
-          <span className="absolute left-3 top-3 rounded-full bg-primary-600 px-3 py-1 text-xs font-bold text-white shadow">
+          <span className="absolute left-3 top-3 rounded-full bg-primary-600 px-3 py-1 text-xs font-bold text-white shadow-lg shadow-primary-600/30">
             {restaurant.promo}
           </span>
         )}
+        <span className="absolute bottom-3 right-3 translate-y-2 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-primary-600 opacity-0 shadow-lg transition duration-300 group-hover:translate-y-0 group-hover:opacity-100">
+          Order Now →
+        </span>
       </div>
       <div className="p-4">
         <div className="flex items-start justify-between gap-2">
