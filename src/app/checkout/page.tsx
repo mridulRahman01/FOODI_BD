@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+
 import {
   Banknote,
   CheckCircle2,
@@ -24,7 +24,7 @@ const paymentMethods = [
 ];
 
 export default function CheckoutPage() {
-  const router = useRouter();
+
   const { items, subtotal, deliveryFee, total, clearCart } = useCart();
   const { user } = useAuth();
 

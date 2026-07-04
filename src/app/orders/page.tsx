@@ -26,6 +26,7 @@ export default function OrdersPage() {
 
   useEffect(() => {
     try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setOrders(JSON.parse(localStorage.getItem("foodi-orders") || "[]"));
     } catch {
       // corrupted storage

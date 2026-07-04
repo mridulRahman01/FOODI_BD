@@ -23,12 +23,6 @@ npm run dev
 
 Open http://localhost:3000. **The app works out of the box with bundled demo data** — no Supabase account needed to browse, use the cart, and place demo orders.
 
-## Enabling Supabase (auth + persisted orders)
-
-1. Create a free project at [supabase.com](https://supabase.com).
-2. Copy `.env.local.example` to `.env.local` and fill in your project URL and anon key (Dashboard → Project Settings → API).
-3. Run [`supabase/schema.sql`](supabase/schema.sql) in the Supabase SQL Editor. This creates `profiles`, `orders`, and `order_items` tables with row-level security.
-4. Restart the dev server. Signup/login now work, and checkout persists orders to Supabase for logged-in users.
 
 ## Tech stack
 
