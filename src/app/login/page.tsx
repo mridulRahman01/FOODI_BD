@@ -3,15 +3,14 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Loader2 } from "lucide-react";
+import { AlertCircle, Loader2, ShieldCheck } from "lucide-react";
 import Logo from "@/components/Logo";
-import {
-  getSupabaseBrowserClient,
-  isSupabaseConfigured,
-} from "@/lib/supabase/client";
+import { useAuth } from "@/context/AuthContext";
+import { ApiError, ApiUnavailableError } from "@/lib/api";
 
 export default function LoginPage() {
   const router = useRouter();
+  const { login, apiAvailable } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -20,24 +19,20 @@ export default function LoginPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    const supabase = getSupabaseBrowserClient();
-    if (!supabase) {
-      setError(
-        "Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local — see README."
-      );
-      return;
-    }
     setLoading(true);
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-    setLoading(false);
-    if (error) {
-      setError(error.message);
-    } else {
+    try {
+      await login(email, password);
       router.push("/");
-      router.refresh();
+    } catch (err) {
+      if (err instanceof ApiUnavailableError) {
+        setError(err.message);
+      } else if (err instanceof ApiError) {
+        setError(err.message);
+      } else {
+        setError("Something went wrong. Please try again.");
+      }
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -54,12 +49,18 @@ export default function LoginPage() {
           Log in to order your favourite food
         </p>
 
-        {!isSupabaseConfigured && (
+        <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-neutral-400">
+          <ShieldCheck size={14} className="text-green-600" />
+          Secured with httpOnly session cookies
+        </p>
+
+        {!apiAvailable && (
           <div className="mt-4 flex gap-2 rounded-xl bg-amber-50 p-3 text-xs text-amber-800">
             <AlertCircle size={16} className="mt-0.5 shrink-0" />
             <span>
-              Demo mode: Supabase env vars are not set, so login is disabled.
-              You can still browse and use the cart.
+              The API server is not running. Start it with{" "}
+              <code className="font-mono">npm run dev --prefix server</code>,
+              then try again.
             </span>
           </div>
         )}

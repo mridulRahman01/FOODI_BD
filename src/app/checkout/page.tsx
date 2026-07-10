@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { ordersApi, ApiError } from "@/lib/api";
 import { formatTaka } from "@/lib/data";
 import { Order } from "@/lib/types";
 
@@ -34,13 +34,15 @@ export default function CheckoutPage() {
   const [payment, setPayment] = useState("cod");
   const [placing, setPlacing] = useState(false);
   const [placedOrderId, setPlacedOrderId] = useState<string | null>(null);
+  const [orderError, setOrderError] = useState("");
 
   const placeOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (items.length === 0) return;
+    setOrderError("");
     setPlacing(true);
 
-    const order: Order = {
+    let order: Order = {
       id: `FD-${Date.now().toString(36).toUpperCase()}`,
       items,
       subtotal,
@@ -52,51 +54,56 @@ export default function CheckoutPage() {
       status: "pending",
       createdAt: new Date().toISOString(),
     };
+    let persistedToApi = false;
 
-    const supabase = getSupabaseBrowserClient();
-    if (supabase && user) {
-      // Persist to Supabase when configured and logged in
-      const { data: inserted, error } = await supabase
-        .from("orders")
-        .insert({
-          user_id: user.id,
-          restaurant_name: items[0].restaurantName,
-          subtotal,
-          delivery_fee: deliveryFee,
-          total,
+    if (user) {
+      // Logged in: the Express API is the source of truth. It recomputes
+      // every price server-side — we only send item ids and quantities.
+      try {
+        const { order: apiOrder } = await ordersApi.create({
+          items: items.map((i) => ({
+            itemId: i.menuItem.id,
+            quantity: i.quantity,
+          })),
           address,
           phone,
           note,
-          payment_method: payment,
-          status: "pending",
-        })
-        .select("id")
-        .single();
-
-      if (!error && inserted) {
-        order.id = String(inserted.id);
-        await supabase.from("order_items").insert(
-          items.map((i) => ({
-            order_id: inserted.id,
-            item_name: i.menuItem.name,
-            unit_price: i.menuItem.price,
-            quantity: i.quantity,
-          }))
-        );
+          paymentMethod: payment,
+        });
+        order = {
+          ...order,
+          id: apiOrder.id,
+          subtotal: apiOrder.subtotal,
+          deliveryFee: apiOrder.deliveryFee,
+          total: apiOrder.total,
+          createdAt: apiOrder.createdAt,
+        };
+        persistedToApi = true;
+      } catch (err) {
+        // Validation problems (bad phone, below minimum order…) should be
+        // shown to the user, not swallowed into a fake local order.
+        if (err instanceof ApiError && err.status < 500) {
+          setOrderError(err.message);
+          setPlacing(false);
+          return;
+        }
+        // API down or server error — fall through to the local demo order.
       }
     }
 
-    // Always keep a local copy so the Orders page works in demo mode too
-    try {
-      const existing: Order[] = JSON.parse(
-        localStorage.getItem("foodi-orders") || "[]"
-      );
-      localStorage.setItem(
-        "foodi-orders",
-        JSON.stringify([order, ...existing])
-      );
-    } catch {
-      // storage unavailable — order still placed
+    if (!persistedToApi) {
+      // Guest (or API unavailable): keep the demo-mode local order.
+      try {
+        const existing: Order[] = JSON.parse(
+          localStorage.getItem("foodi-orders") || "[]"
+        );
+        localStorage.setItem(
+          "foodi-orders",
+          JSON.stringify([order, ...existing])
+        );
+      } catch {
+        // storage unavailable — order still placed
+      }
     }
 
     clearCart();
@@ -272,6 +279,11 @@ export default function CheckoutPage() {
                 <span>{formatTaka(total)}</span>
               </div>
             </div>
+            {orderError && (
+              <p className="mt-4 rounded-xl bg-primary-50 p-3 text-xs font-medium text-primary-700">
+                {orderError}
+              </p>
+            )}
             <button
               type="submit"
               disabled={placing}

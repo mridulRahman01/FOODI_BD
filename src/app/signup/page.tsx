@@ -2,46 +2,45 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { AlertCircle, CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
 import Logo from "@/components/Logo";
-import {
-  getSupabaseBrowserClient,
-  isSupabaseConfigured,
-} from "@/lib/supabase/client";
+import { useAuth } from "@/context/AuthContext";
+import { ApiError, ApiUnavailableError } from "@/lib/api";
 
 export default function SignupPage() {
+  const router = useRouter();
+  const { signup, apiAvailable } = useAuth();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState(false);
+  const [needsConfirmation, setNeedsConfirmation] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    const supabase = getSupabaseBrowserClient();
-    if (!supabase) {
-      setError(
-        "Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local — see README."
-      );
-      return;
-    }
     setLoading(true);
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: { data: { full_name: name } },
-    });
-    setLoading(false);
-    if (error) {
-      setError(error.message);
-    } else {
-      setSuccess(true);
+    try {
+      const result = await signup(name, email, password);
+      if (result.needsConfirmation) {
+        setNeedsConfirmation(true);
+      } else {
+        router.push("/");
+      }
+    } catch (err) {
+      if (err instanceof ApiUnavailableError || err instanceof ApiError) {
+        setError(err.message);
+      } else {
+        setError("Something went wrong. Please try again.");
+      }
+    } finally {
+      setLoading(false);
     }
   };
 
-  if (success) {
+  if (needsConfirmation) {
     return (
       <div className="flex min-h-[70vh] items-center justify-center px-4 py-12">
         <div className="w-full max-w-md rounded-3xl bg-white p-8 text-center shadow-lg ring-1 ring-neutral-100">
@@ -77,12 +76,18 @@ export default function SignupPage() {
           Join Foodi and get your favourite food delivered
         </p>
 
-        {!isSupabaseConfigured && (
+        <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-neutral-400">
+          <ShieldCheck size={14} className="text-green-600" />
+          Secured with httpOnly session cookies
+        </p>
+
+        {!apiAvailable && (
           <div className="mt-4 flex gap-2 rounded-xl bg-amber-50 p-3 text-xs text-amber-800">
             <AlertCircle size={16} className="mt-0.5 shrink-0" />
             <span>
-              Demo mode: Supabase env vars are not set, so signup is disabled.
-              You can still browse and use the cart.
+              The API server is not running. Start it with{" "}
+              <code className="font-mono">npm run dev --prefix server</code>,
+              then try again.
             </span>
           </div>
         )}
@@ -94,6 +99,7 @@ export default function SignupPage() {
             </label>
             <input
               required
+              minLength={2}
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Your name"

@@ -2,39 +2,118 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ReceiptText } from "lucide-react";
+import { CloudOff, ReceiptText } from "lucide-react";
 import { formatTaka } from "@/lib/data";
+import { useAuth } from "@/context/AuthContext";
+import { ordersApi, type ApiOrder } from "@/lib/api";
 import { Order } from "@/lib/types";
 
-const statusStyles: Record<Order["status"], string> = {
+interface DisplayOrder {
+  id: string;
+  restaurantName: string;
+  items: { name: string; unitPrice: number; quantity: number }[];
+  total: number;
+  status: string;
+  createdAt: string;
+  source: "account" | "local";
+}
+
+const statusStyles: Record<string, string> = {
   pending: "bg-amber-50 text-amber-700",
   confirmed: "bg-blue-50 text-blue-700",
   on_the_way: "bg-purple-50 text-purple-700",
   delivered: "bg-green-50 text-green-700",
 };
 
-const statusLabels: Record<Order["status"], string> = {
+const statusLabels: Record<string, string> = {
   pending: "Pending",
   confirmed: "Confirmed",
   on_the_way: "On the way",
   delivered: "Delivered",
 };
 
+function fromApi(o: ApiOrder): DisplayOrder {
+  return {
+    id: o.id,
+    restaurantName: o.restaurantName,
+    items: o.items,
+    total: o.total,
+    status: o.status,
+    createdAt: o.createdAt,
+    source: "account",
+  };
+}
+
+function fromLocal(o: Order): DisplayOrder {
+  return {
+    id: o.id,
+    restaurantName: o.items[0]?.restaurantName ?? "Unknown restaurant",
+    items: o.items.map((i) => ({
+      name: i.menuItem.name,
+      unitPrice: i.menuItem.price,
+      quantity: i.quantity,
+    })),
+    total: o.total,
+    status: o.status,
+    createdAt: o.createdAt,
+    source: "local",
+  };
+}
+
 export default function OrdersPage() {
-  const [orders, setOrders] = useState<Order[]>([]);
+  const { user, loading: authLoading } = useAuth();
+  const [orders, setOrders] = useState<DisplayOrder[]>([]);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    try {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setOrders(JSON.parse(localStorage.getItem("foodi-orders") || "[]"));
-    } catch {
-      // corrupted storage
-    }
-    setLoaded(true);
-  }, []);
+    if (authLoading) return;
+    let cancelled = false;
 
-  if (!loaded) return null;
+    (async () => {
+      const merged: DisplayOrder[] = [];
+
+      if (user) {
+        try {
+          const { orders: apiOrders } = await ordersApi.list();
+          merged.push(...apiOrders.map(fromApi));
+        } catch {
+          // API unreachable — fall back to whatever we have locally
+        }
+      }
+
+      try {
+        const local: Order[] = JSON.parse(
+          localStorage.getItem("foodi-orders") || "[]"
+        );
+        const seen = new Set(merged.map((o) => o.id));
+        merged.push(...local.map(fromLocal).filter((o) => !seen.has(o.id)));
+      } catch {
+        // corrupted storage
+      }
+
+      merged.sort(
+        (a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
+
+      if (!cancelled) {
+        setOrders(merged);
+        setLoaded(true);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user, authLoading]);
+
+  if (!loaded) {
+    return (
+      <div className="flex min-h-[50vh] items-center justify-center text-sm text-neutral-400">
+        Loading orders…
+      </div>
+    );
+  }
 
   if (orders.length === 0) {
     return (
@@ -72,29 +151,39 @@ export default function OrdersPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="font-bold text-neutral-900">
-                  {order.items[0]?.restaurantName}
+                  {order.restaurantName}
                 </p>
-                <p className="text-xs text-neutral-400">
-                  {order.id} •{" "}
+                <p className="flex items-center gap-1.5 text-xs text-neutral-400">
+                  #{order.id} •{" "}
                   {new Date(order.createdAt).toLocaleString("en-US", {
                     dateStyle: "medium",
                     timeStyle: "short",
                   })}
+                  {order.source === "local" && (
+                    <span
+                      title="Guest order — stored only in this browser"
+                      className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 font-medium text-neutral-500"
+                    >
+                      <CloudOff size={11} /> guest
+                    </span>
+                  )}
                 </p>
               </div>
               <span
-                className={`rounded-full px-3 py-1 text-xs font-bold ${statusStyles[order.status]}`}
+                className={`rounded-full px-3 py-1 text-xs font-bold ${
+                  statusStyles[order.status] ?? "bg-neutral-100 text-neutral-600"
+                }`}
               >
-                {statusLabels[order.status]}
+                {statusLabels[order.status] ?? order.status}
               </span>
             </div>
             <ul className="mt-4 space-y-1 border-t border-neutral-100 pt-3 text-sm text-neutral-600">
-              {order.items.map((i) => (
-                <li key={i.menuItem.id} className="flex justify-between">
+              {order.items.map((i, idx) => (
+                <li key={idx} className="flex justify-between">
                   <span>
-                    {i.quantity}× {i.menuItem.name}
+                    {i.quantity}× {i.name}
                   </span>
-                  <span>{formatTaka(i.menuItem.price * i.quantity)}</span>
+                  <span>{formatTaka(i.unitPrice * i.quantity)}</span>
                 </li>
               ))}
             </ul>
